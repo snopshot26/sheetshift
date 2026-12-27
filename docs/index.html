@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Find the smallest width adjustment that saves whole sheets on a mixed sign order. Compare two layouts offline.">
+<title>SheetShift · SnopShot</title>
+<style>:root {
+  --paper:#f7f6f1; --ink:#172826; --teal:#056452; --muted:#546360; --line:#d7dcd4;
+  font:15px/1.45 system-ui,sans-serif; color:var(--ink); background:var(--paper);
+  font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+body,h1,h2,p { margin:0 }
+.wrap { width:min(1190px,94%); margin:auto }
+.row { display:flex; gap:10px; align-items:center }
+.space { flex:1 }
+header { min-height:84px; border-bottom:1px solid #cdd2c8 }
+h1 { display:flex; align-items:center; gap:15px; font-size:27px; letter-spacing:-1.6px }
+h1 i { display:block; width:24px; height:17px; transform:skewY(-23deg); background:#ff8152; box-shadow:4px 5px 0 white, 5px 6px 0 var(--ink), 8px 10px 0 #53c1ae; margin:-8px 5px 0 1px; border:1.7px solid }
+a { color:inherit; text-underline-offset:4px }
+header a { font-size:13px; color:var(--muted); margin-left:5px; text-decoration:none }
+header a:hover { text-decoration:underline }
+button,input,select,textarea { color:inherit; font:inherit; border:1px solid #cbd1c9; background:white; border-radius:8px; padding:9px 11px; min-width:0 }
+button,select { cursor:pointer; font-size:13px; font-weight:600 }
+button:enabled:hover,select:hover { border-color:var(--teal); color:var(--teal); background:#effaf6 }
+button.solid { color:white; background:var(--ink); border-color:transparent }
+button.solid:enabled:hover { color:white; background:var(--teal) }
+button:disabled { opacity:.5; cursor:default }
+:focus-visible { outline:3px solid #f99a6c; outline-offset:2px }
+main { display:grid; grid-template-columns: minmax(343px,34%) minmax(0,1fr); align-items:start; gap:18px; padding:24px 0 }
+aside,section,dialog { background:white; padding:24px; border-radius:18px; border:1px solid var(--line); box-shadow:0 5px 12px #243c2b05 }
+h2 { font-size:19px; letter-spacing:-.7px }
+p,footer,summary { color:var(--muted); font-size:13px }
+p:not(:empty) { margin-top:9px }
+aside button { font-size:12px; padding:6px 9px }
+.dimensions { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:17px 0 22px }
+label,.headings,small { font-size:12px; font-weight:600; color:var(--muted) }
+input { width:100%; font-size:15px; font-weight:550; color:var(--ink) }
+input[type=number] { appearance:textfield; -moz-appearance:textfield }
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button { appearance:none; margin:0 }
+label input { display:block; margin-top:5px }
+.part { display:grid; grid-template-columns:minmax(0,1.35fr) 1fr .76fr 1fr 22px; gap:6px; align-items:center; margin-top:8px }
+.part input { padding:8px 6px; font-size:14px }
+.part input:first-child { border-left:5px solid var(--part) }
+.part button { font-size:18px; padding:3px 0; border:0 }
+details { margin-top:22px; border-top:1px solid var(--line); padding-top:18px }
+summary { font-weight:600; cursor:pointer; color:var(--ink) }
+[role=alert] { color:#ad3614 }
+small { text-transform:uppercase; letter-spacing:1.6px }
+.count { font-size:clamp(40px,4.5vw,64px); letter-spacing:-.045em; line-height:1.1; color:#85958d }
+#from { color:var(--ink) }
+#to { color:var(--teal) }
+.savings { text-align:right }
+.savings strong { padding:6px 12px; color:#005844; background:#d4f5e8; border-radius:50px }
+#estimate:not(:empty) { font-weight:650; color:var(--teal) }
+.controls { margin:20px 0; padding:15px 17px; background:#f4f6f1; border-radius:12px }
+.controls label { font-size:14px; color:var(--ink) }
+.controls select { max-width:32% }
+.controls .row { flex-wrap:wrap; gap:8px }
+#reduction { font-size:18px; font-weight:700; color:#a34017 }
+#slider { margin:15px 0 0; padding:0; accent-color:#d9501a; cursor:ew-resize }
+#reason { color:#3e514b; margin-top:4px }
+.line { margin:0 0 12px; flex-wrap:wrap }
+#key { display:flex; gap:12px; flex-wrap:wrap; font-size:13px; overflow-wrap:anywhere }
+#key span:before { content:''; display:inline-block; width:10px; height:10px; background:var(--part); border-radius:3px; margin-right:5px }
+#layout { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:13px 12px; padding:18px; background:radial-gradient(#d9ded8 0.8px,transparent 1px) 0 0/10px 10px,#fafbf9; border:1px solid #e6e8e1; border-radius:12px }
+.card { display:flex; flex-direction:column; justify-content:center; align-items:center; border:0; border-radius:0; padding:0; gap:6px; background:transparent; font-size:11px; color:var(--muted) }
+.board { position:relative; overflow:hidden; outline:1px solid #899890; background:white; box-shadow:2px 3px 0 #e0e4de; margin:auto }
+.board i { position:absolute; box-shadow:inset 0 0 0 .6px #fff }
+.card:enabled:hover .board { outline:2px solid var(--ink) }
+.card.unused { opacity:1; color:var(--teal) }
+.unused .board { width:100%; aspect-ratio:1/1.8; display:grid; place-items:center; font-size:18px; background:#e2f3eb99; outline:1px dashed #79ad9e; box-shadow:none }
+@media(prefers-reduced-motion:no-preference) {
+  .board i { animation:appear .23s ease-out }
+  .card:enabled:hover .board { transform:translateY(-2px) }
+  @keyframes appear { from { transform:translateX(4px); opacity:.45 } }
+}
+.pager p { margin:0; font-size:12px }
+.pager { margin-top:9px }
+.pager button { padding:3px 9px }
+#proof { font:13px/1.6 ui-monospace,monospace; overflow-wrap:anywhere; margin-top:14px; padding:13px 0; border-block:1px solid var(--line) }
+.actions { justify-content:space-between; margin-top:14px }
+.actions p { margin:0 }
+.actions button { flex-shrink:0 }
+#printData { display:none }
+footer { padding-bottom:30px; text-align:center }
+dialog { width:min(520px,92vw); max-height:85vh; color:inherit }
+dialog::backdrop { background:#12282088 }
+dialog input,textarea,form .row,#list { margin-top:16px; width:100% }
+textarea { font:14px/1.5 monospace }
+#list { overflow:auto }
+table { border-collapse:collapse; width:100%; text-align:left; font-size:13px }
+th,td { padding:7px 5px; border-bottom:1px solid var(--line) }
+@media(max-width:1030px) {
+  aside,section { padding:16px }
+  main { gap:12px }
+  #layout { gap:10px 7px; padding:12px }
+  .controls .row button { padding:8px; font-size:12px }
+}
+@media(max-width:850px) {
+  main { grid-template-columns:1fr; max-width:680px }
+  section { grid-row:1 }
+  header { min-height:70px }
+  aside { padding:22px }
+  .part { grid-template-columns:1.4fr 1fr .7fr 1fr 23px }
+}
+@media(max-width:580px) {
+  header a { display:none }
+  header.row { gap:6px }
+  h1 { font-size:21px; gap:10px }
+  h1 i { transform:scale(.75) skewY(-23deg); margin-right:0 }
+  button,select { font-size:12px; padding:8px 7px }
+  main { padding:12px 0 }
+  aside,section { padding:13px }
+  .savings strong { font-size:12px; padding:5px 9px }
+  .savings p { font-size:11px }
+  .controls { padding:12px; margin:15px 0 }
+  .controls select { max-width:44% }
+  .controls .space { display:none }
+  .controls .row { justify-content:space-between }
+  .controls .row button { flex-grow:1 }
+  #layout { padding:10px; gap:10px 6px }
+  .card { font-size:9px }
+  .line h2 { font-size:16px }
+  #key { font-size:11px; gap:7px }
+  #proof { font-size:12px }
+  .part { gap:4px }
+  .headings { font-size:11px }
+  .actions p { font-size:12px }
+}
+@media(max-width:370px) {
+  h1 i { display:none }
+  button { font-size:11px }
+  .savings p { max-width:130px }
+}
+@media print {
+  :root { background:white; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+  header button,aside,footer,.controls,.actions button,.pager,dialog { display:none }
+  main,#printData { display:block }
+  #printData { margin-top:20px }
+  #layout { display:none }
+  .line h2 { display:none }
+  section { padding:0; border:0; box-shadow:none }
+  header { min-height:60px }
+}
+@media print {
+  #printData { overflow-wrap:anywhere }
+  .pattern { display:flex; align-items:center; gap:14px; margin:8px 0; break-inside:avoid }
+  .pattern p { margin:0 }
+  .diagram { display:flex; width:180px; flex:none; height:25px; outline:1px solid #899890 }
+  .diagram i { flex-shrink:0; box-shadow:inset 0 0 0 .6px white }
+}
+</style>
+<header class="row wrap">
+  <h1><i></i>SheetShift</h1>
+  <a href="https://github.com/snopshot26/sheetshift">by SnopShot ↗</a>
+  <span class="space"></span>
+  <button id="import">Import CSV</button>
+  <button class="solid" id="print">Print proposal</button>
+</header>
+<main class="wrap">
+  <aside>
+    <div class="row"><h2>Order setup</h2><span class="space"></span><button id="demo">Load example</button></div>
+    <p>Whole millimetres · fixed orientation</p>
+    <div class="dimensions">
+      <label>Usable width<input type="number" id="width" min="1"></label>
+      <label>Usable height<input type="number" id="height" min="1"></label>
+      <label>Part height<input type="number" id="partHeight" min="1"></label>
+      <label>Gap between parts<input type="number" id="gap" min="0"></label>
+    </div>
+    <div class="row"><h2>Parts</h2><span class="space"></span><button id="add">＋ Add type</button></div>
+    <div class="part headings"><span>Name</span><span>Width</span><span>Qty</span><span>Max trim</span></div>
+    <div id="parts"></div>
+    <p>Set max trim to 0 to lock a width. All parts share one height. Include bleed in the dimensions and allow for cutting in the gap.</p>
+    <details>
+      <summary>Estimate material savings</summary>
+      <div class="dimensions">
+        <label>Cost per sheet<input type="number" min="0" step="0.01" id="cost" placeholder="0.00"></label>
+        <label>Change cost<input type="number" min="0" step="0.01" id="fee" placeholder="0.00"></label>
+      </div>
+      <p>Use the same currency for both. Include lost offcut value and setup time in the change cost.</p>
+    </details>
+    <p id="error" role="alert"></p>
+  </aside>
+  <section id="result">
+    <div class="row headline">
+      <div><small>Sheet count</small><div class="count"><b id="from"></b> → <b id="to"></b></div></div>
+      <div class="space"></div>
+      <div class="savings"><strong id="saved"></strong><p id="quantity"></p></div>
+    </div>
+    <p id="estimate"></p>
+    <div class="controls">
+      <div class="row">
+        <label for="which">Trim</label>
+        <select id="which"></select>
+        <output id="reduction" for="slider"></output>
+        <span class="space"></span>
+        <button id="original">Original</button>
+        <button id="optimal" class="solid">Minimum trim</button>
+      </div>
+      <input type="range" id="slider" aria-label="Width reduction in millimetres" min="0" step="1">
+      <p id="reason" aria-live="polite"></p>
+    </div>
+    <div class="row line"><h2>Sheet layout</h2><span class="space"></span><div id="key"></div></div>
+    <div id="layout"></div>
+    <div class="row pager"><p id="hint"></p><span class="space"></span><button id="prev" aria-label="Previous sheets">←</button><button id="next" aria-label="Next sheets">→</button></div>
+    <div id="proof"></div>
+    <div id="printData"></div>
+    <div class="row actions"><p>Confirm resized artwork before cutting.</p><button id="download">Export layout ↓</button></div>
+  </section>
+</main>
+<footer class="wrap">SheetShift by SnopShot · Calculated on this device · <a href="https://github.com/snopshot26/sheetshift#how-it-works">Method and limits ↗</a></footer>
+<dialog id="loader">
+  <form id="csvForm">
+    <h2>Replace parts from CSV</h2>
+    <p>Use one row per part type. Keep the header and enter widths and allowances in whole millimetres. Sheet settings stay as entered.</p>
+    <input id="file" aria-label="CSV file" type="file" accept=".csv,text/csv">
+    <textarea aria-label="CSV data" rows="6" required id="raw"></textarea>
+    <p id="csvError" role="alert"></p>
+    <div class="row"><button type="button" id="cancel">Cancel</button><span class="space"></span><button class="solid">Load parts</button></div>
+  </form>
+</dialog>
+<dialog id="detail">
+  <div class="row"><h2 id="detailTitle"></h2><span class="space"></span><button id="close">Close</button></div>
+  <p>Coordinates in millimetres from the top left of the usable area.</p>
+  <div id="list"></div>
+</dialog>
+<noscript>Enable JavaScript to calculate sheet layouts.</noscript>
+<script type="module">
+const sample = "name,width,quantity,allowance\nNorth,605,60,0\nSouth,603,60,3\n";
+// Dimensions are integer millimetres. The gap is charged once per adjacent pair.
+function validate(order) {
+  const integer = (value, lo, hi, label) => {
+    if (!Number.isInteger(value) || value < lo || value > hi)
+      throw Error(label + ' must be a whole number from ' + lo + ' to ' + hi + '.');
+  };
+  const {width, height, gap, partHeight, parts} = order;
+  integer(width, 1, 100000, 'Sheet width');
+  integer(height, 1, 100000, 'Sheet height');
+  integer(gap, 0, 1000, 'Gap');
+  integer(partHeight, 1, height, 'Part height');
+  if (!Array.isArray(parts) || !parts.length || parts.length > 8)
+    throw Error('Enter 1–8 part types.');
+  const names = new Set();
+  let count = 0;
+  for (const part of parts) {
+    if (typeof part?.name !== 'string' || !part.name.trim() || part.name.length > 32 ||
+        /[\u0000-\u001f]/.test(part.name)) throw Error('Use a name of 1–32 printable characters.');
+    const name = part.name.trim().toLowerCase();
+    if (names.has(name)) throw Error('Give each part a distinct name.');
+    names.add(name);
+    integer(part.width, 1, width, part.name + ' width');
+    integer(part.allowance, 0, part.width-1, part.name + ' allowance');
+    integer(part.quantity, 1, 1200, part.name + ' quantity');
+    count += part.quantity;
+  }
+  if (count > 1200) throw Error('Use at most 1,200 pieces in total.');
+}
+
+// When three pieces cannot share a row, maximize the number of pairs.
+// If the widest fits with anything it can always pair with the narrowest:
+// swap their former partners, who also fit, or move the unpaired piece.
+function pairRows(pieces, size, limit) {
+  let last = pieces.length - 1;
+  const rows = [];
+  for (let first = 0; first <= last; first++) {
+    const row = [pieces[first]];
+    if (first < last && size[pieces[first]] + size[pieces[last]] <= limit)
+      row.push(pieces[last--]);
+    rows.push(row);
+  }
+  return rows;
+}
+
+function packRows(pieces, size, limit, budget) {
+  pieces.sort((a,b) => size[b] - size[a]);
+  if (pieces.length < 3 || pieces.slice(-3).reduce((sum,i) => sum+size[i],0) > limit)
+    return pairRows(pieces, size, limit);
+
+  // First fit gives a valid upper bound. Material and cardinality give lower bounds.
+  const rows = [], spaces = [];
+  let total = 0, used = 0, lower = 0;
+  for (const i of pieces) {
+    total += size[i];
+    lower = Math.max(lower, Math.ceil(++used / Math.floor(limit / size[i])));
+    let slot = spaces.findIndex(room => room >= size[i]);
+    if (slot < 0) {
+      slot = spaces.length;
+      spaces.push(limit);
+      rows.push([]);
+    }
+    spaces[slot] -= size[i];
+    rows[slot].push(i);
+  }
+  lower = Math.max(lower, Math.ceil(total / limit));
+  if (rows.length === lower) return rows;
+
+  // Exact fixed-bin feasibility search. Identical free spaces are interchangeable.
+  // Refuse unusually expensive instances rather than claim an unproved minimum.
+  const tooLarge = () => { throw Error('Exact search limit reached. Try fewer pieces or a simpler mix of widths.'); };
+  if (pieces.length > 180) tooLarge();
+  for (let count = lower; count < rows.length; count++) {
+    const free = Array(count).fill(limit);
+    const bins = Array.from({length:count}, () => []);
+    function place(index) {
+      if (index === pieces.length) return true;
+      if (--budget.left < 0) tooLarge();
+      const i = pieces[index], seen = new Set();
+      for (let k = 0; k < count; k++) {
+        const space = free[k];
+        if (space < size[i] || seen.has(space)) continue;
+        seen.add(space);
+        free[k] -= size[i];
+        bins[k].push(i);
+        if (place(index+1)) return true;
+        bins[k].pop();
+        free[k] = space;
+      }
+      return false;
+    }
+    if (place(0)) return bins;
+  }
+  return rows;
+}
+
+function layout(order, index = -1, trim = 0, budget = {left:150000}) {
+  validate(order);
+  const {width, height, partHeight, gap, parts} = order;
+  if (!Number.isInteger(index) || index < -1 || index >= parts.length ||
+      !Number.isInteger(trim) || trim < 0 || trim > (parts[index]?.allowance ?? 0))
+    throw Error('Choose a part and a reduction within its allowance.');
+  const widths = parts.map((p,i) => p.width - (i === index ? trim : 0));
+  const pieces = parts.flatMap((p,i) => Array(p.quantity).fill(i));
+  // Add one virtual gap to both each piece and the row to remove the trailing gap.
+  const rows = packRows(pieces, widths.map(w => w+gap), width+gap, budget);
+  const perSheet = Math.floor((height+gap)/(partHeight+gap));
+  const sheets = Math.ceil(rows.length/perSheet);
+  return {widths, rows, perSheet, sheets};
+}
+
+function recommend(order) {
+  const budget = {left:150000};
+  const baseline = layout(order, -1, 0, budget);
+  let best = null;
+  if (baseline.sheets > 1) order.parts.forEach((part,index) => {
+    if (!part.allowance) return;
+    let lo = 1, hi = part.allowance;
+    let result = layout(order, index, hi, budget);
+    if (result.sheets >= baseline.sheets) return;
+    // Every feasible placement remains feasible if that one part gets narrower.
+    while (lo < hi) {
+      const mid = Math.floor((lo+hi)/2);
+      const candidate = layout(order, index, mid, budget);
+      if (candidate.sheets < baseline.sheets) {
+        hi = mid;
+        result = candidate;
+      } else lo = mid+1;
+    }
+    if (!best || lo < best.trim || (lo === best.trim && result.sheets < best.result.sheets))
+      best = {index, trim:lo, result};
+  });
+  return {baseline, best};
+}
+
+// Read a comma-separated table, including quoted commas and doubled quotes.
+function readParts(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/).map((line,n) => ({line,n})).filter(r => r.line.trim());
+  if (lines.length < 2 || lines.length > 9) throw Error('Include a header and 1–8 rows.');
+  const rows = lines.map(({line,n}) => {
+    const fields = [];
+    const field = /[ \t]*(?:"((?:[^"]|"")*)"|([^",]*))[ \t]*(,|$)/y;
+    let match;
+    do {
+      match = field.exec(line);
+      if (!match) throw Error('Check quotes on line ' + (n+1) + '.');
+      fields.push((match[1]?.replaceAll('""', '"') ?? match[2]).trim());
+    } while (match[3]);
+    if (fields.length !== 4) throw Error('Expected four columns on line ' + (n+1) + '.');
+    return fields;
+  });
+  if (rows.shift().map(h => h.toLowerCase()).join(',') !== 'name,width,quantity,allowance')
+    throw Error('Use this header — name,width,quantity,allowance');
+  return rows.map(([name, w, q, a], i) => {
+    if (![w,q,a].every(s => /^\d+$/.test(s))) throw Error('Expected whole numbers on line ' + (lines[i+1].n+1) + '.');
+    return {name, width:Number(w), quantity:Number(q), allowance:Number(a)};
+  });
+}
+
+
+
+
+const $ = id => document.getElementById(id);
+const colors = ['#53c1ae','#ff8152','#a6a1ef','#e6bd56','#84b6ec','#ee8da8','#94c872','#b09c84'];
+const fields = ['name','width','quantity','allowance'];
+const dimensions = ['width','height','partHeight','gap'];
+let order, baseline, best, active, index, trim, page;
+const pageSize = 16;
+function append(parent, tag, text='', cls='') {
+  const node = document.createElement(tag);
+  node.className = cls;
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function inputs() {
+  return [...$('parts').children].map(row => Object.fromEntries(
+    fields.map((key,i) => [key, i ? row.children[i].valueAsNumber : row.children[i].value.trim()])));
+}
+function setParts(parts) {
+  $('parts').replaceChildren();
+  parts.forEach((part,i) => {
+    const row = append($('parts'),'div','','part');
+    row.style.setProperty('--part',colors[i]);
+    fields.forEach((key,n) => {
+      const input = append(row,'input');
+      input.type = n ? 'number' : 'text';
+      input.value = part[key] ?? '';
+      if (n) input.min = n === 3 ? 0 : 1;
+      else input.maxLength = 32;
+      input.setAttribute('aria-label','Part ' + (i+1) + ' ' + key);
+    });
+    const remove = append(row,'button','×');
+    remove.setAttribute('aria-label','Remove part ' + (i+1));
+    remove.disabled = parts.length === 1;
+    remove.onclick = () => setParts(inputs().filter((_,k) => k !== i));
+  });
+  $('add').disabled = parts.length === 8;
+  calculate();
+}
+function sheet() {
+  return Object.fromEntries(dimensions.map(k => [k,$(k).valueAsNumber]));
+}
+function error(message) {
+  $('error').textContent = message;
+  $('result').hidden = $('print').disabled = true;
+}
+function calculate() {
+  try {
+    order = {...sheet(),parts:inputs()};
+    ({baseline,best} = recommend(order));
+    $('which').replaceChildren(...order.parts.map((part,i) => new Option(part.name,i)));
+    $('optimal').disabled = !best;
+    const fallback = order.parts.findIndex(p => p.allowance > 0);
+    select(best?.index ?? Math.max(0,fallback),best?.trim ?? 0);
+  } catch (err) { error(err.message); }
+}
+function select(i,t) {
+  index = i;
+  $('which').value = index;
+  $('slider').max = order.parts[index].allowance;
+  $('slider').disabled = !order.parts[index].allowance;
+  show(t);
+}
+function show(t) {
+  try {
+    active = layout(order,index,t);
+  } catch (err) {
+    $('slider').value = trim;
+    $('error').textContent = err.message + ' Keeping the previous layout.';
+    return;
+  }
+  $('error').textContent = '';
+  $('result').hidden = $('print').disabled = false;
+  trim = t;
+  page = 0;
+  $('slider').value = trim;
+  $('reduction').textContent = (trim ? '−' : '') + trim + ' mm';
+  $('original').setAttribute('aria-pressed',trim===0);
+  $('optimal').setAttribute('aria-pressed',best?.index===index && best.trim===trim);
+  $('from').textContent = baseline.sheets;
+  $('to').textContent = active.sheets;
+  const delta = baseline.sheets-active.sheets;
+  $('saved').textContent = delta ? delta + (delta === 1 ? ' sheet saved' : ' sheets saved') : 'Same sheet count';
+  const count = order.parts.reduce((sum,p) => sum+p.quantity,0);
+  $('quantity').textContent = count + ' pieces · ' + (100*delta/baseline.sheets).toFixed(1) + '% fewer sheets';
+  $('reason').textContent = best
+    ? 'Smallest saving change · ' + order.parts[best.index].name + ' from ' +
+      order.parts[best.index].width + ' to ' + best.result.widths[best.index] + ' mm (−' + best.trim + ' mm).'
+    : 'No single width adjustment within these allowances saves a sheet.';
+  $('key').replaceChildren();
+  order.parts.forEach((p,i) => {
+    const label = append($('key'),'span',p.name+' '+active.widths[i]);
+    label.style.setProperty('--part',colors[i]);
+  });
+  const first = active.rows.find(r => r.includes(index));
+  const used = first.reduce((sum,i) => sum + active.widths[i],0) + (first.length-1)*order.gap;
+  const equation = first.length <= 6 ? first.map(i=>active.widths[i]).join(' + '+order.gap+' + ')+' = ' : '';
+  $('proof').textContent = 'Row with ' + order.parts[index].name + ' · ' + equation + used +
+    ' mm of ' + order.width + ' mm used. ' + active.perSheet + ' rows fit per sheet. ' +
+    baseline.rows.length + ' → ' + active.rows.length + ' rows in total.';
+  $('printData').replaceChildren();
+  append($('printData'),'h2','Proposed dimensions');
+  append($('printData'),'p','Usable sheet ' + order.width + ' × ' + order.height + ' mm · Gap ' + order.gap + ' mm · Fixed orientation');
+  order.parts.forEach((p,i) => append($('printData'),'p',p.quantity+' × '+p.name+' · width '+p.width+' → '+active.widths[i]+' mm · height '+order.partHeight+' mm'));
+  printRows('Original', baseline);
+  printRows('Proposed', active);
+  estimate();
+  draw();
+}
+// Group repeated rows for a paper proposal, independent of the visible page.
+function printRows(title, result) {
+  const patterns = new Map();
+  for (const row of result.rows) {
+    const key = row.join(',');
+    if (!patterns.has(key)) patterns.set(key,{count:0,row});
+    patterns.get(key).count++;
+  }
+  append($('printData'),'h3',title + ' · ' + result.sheets + ' sheets');
+  for (const {count,row} of patterns.values()) {
+    const line = append($('printData'),'div','','pattern');
+    const groups = new Map();
+    const diagram = append(line,'div','','diagram');
+    for (const i of row) {
+      groups.set(i,(groups.get(i) || 0) + 1);
+      const block = append(diagram,'i');
+      block.style.background = colors[i];
+      block.style.width = 100 * result.widths[i] / order.width + '%';
+      diagram.style.gap = 100 * order.gap / order.width + '%';
+    }
+    append(line,'p',count + ' rows × [' +
+      [...groups].map(([i,n]) => n + ' ' + order.parts[i].name).join(' + ') + ']');
+  }
+}
+
+function estimate() {
+  const cost = $('cost').valueAsNumber, fee = $('fee').valueAsNumber;
+  const out = $('estimate');
+  if (['cost','fee'].some(id=>!$(id).validity.valid)) out.textContent = 'Enter nonnegative costs with up to two decimal places.';
+  else if (Number.isFinite(cost)) {
+    const net = Math.round(cost*100)*(baseline.sheets-active.sheets) - (trim ? Math.round((fee||0)*100) : 0);
+    out.textContent = 'Estimated savings after change cost · ' + (net/100).toFixed(2);
+  } else out.textContent = '';
+}
+
+// Return coordinates relative to the usable area, with no outside gap.
+function positions(n) {
+  const start = n * active.perSheet;
+  return active.rows.slice(start,start+active.perSheet).flatMap((row,r) => {
+    let x = 0;
+    return row.map(i => {
+      const pos = {type:i, name:order.parts[i].name, x, y:r*(order.partHeight+order.gap),
+        width:active.widths[i],height:order.partHeight};
+      x += pos.width+order.gap;
+      return pos;
+    });
+  });
+}
+
+function draw() {
+  const panel = $('layout');
+  panel.replaceChildren();
+  const start = page*pageSize, end = Math.min(start+pageSize,baseline.sheets);
+  for (let n=start;n<end;n++) {
+    const unused = n >= active.sheets;
+    const card = append(panel,'button','',unused ? 'card unused' : 'card');
+    card.disabled = unused;
+    card.setAttribute('aria-label',unused ? 'Sheet saved' : 'Inspect sheet '+(n+1));
+    const board = append(card,'div','','board');
+    if (!unused) {
+      const ratio = order.width/order.height;
+      board.style.width = Math.min(100,ratio*180)+'%';
+      board.style.aspectRatio = ratio;
+      for (const piece of positions(n)) {
+        const item = append(board,'i');
+        Object.assign(item.style,{left:100*piece.x/order.width+'%',top:100*piece.y/order.height+'%',
+          width:100*piece.width/order.width+'%',height:100*piece.height/order.height+'%',
+          background:colors[piece.type]});
+      }
+      card.onclick = () => inspect(n);
+    } else board.textContent = '✓';
+    append(card,'span',unused ? 'saved' : String(n+1).padStart(2,'0'));
+  }
+  $('prev').hidden = $('next').hidden = baseline.sheets <= pageSize;
+  $('prev').disabled = page === 0;
+  $('next').disabled = end === baseline.sheets;
+  $('hint').textContent = 'Select a sheet for coordinates. ' + (baseline.sheets > pageSize ?
+    'Showing '+(start+1)+'–'+end+' of '+baseline.sheets+' slots.' : '');
+}
+function inspect(n) {
+  $('detailTitle').textContent = 'Sheet '+(n+1)+' of '+active.sheets;
+  $('list').replaceChildren();
+  const table = append($('list'),'table');
+  const head = append(table,'tr');
+  for (const h of ['Part','X','Y','Width','Height']) append(head,'th',h);
+  for (const p of positions(n)) {
+    const row = append(table,'tr');
+    for (const v of [p.name,p.x,p.y,p.width,p.height]) append(row,'td',v);
+  }
+  $('detail').showModal();
+}
+function loadDemo() {
+  dimensions.forEach((key,i)=>$(key).value=[1210,2430,400,4][i]);
+  $('fee').value = $('cost').value = '';
+  setParts(readParts(sample));
+}
+$('demo').onclick = loadDemo;
+$('parts').oninput = calculate;
+for (const id of dimensions) $(id).oninput = calculate;
+$('cost').oninput = $('fee').oninput = estimate;
+$('add').onclick = () => {
+  const parts = inputs();
+  let num = parts.length+1;
+  while (parts.some(p=>p.name.toLowerCase()==='part '+num)) num++;
+  setParts([...parts,{name:'Part '+num,width:Math.max(1,Math.floor(sheet().width/2))||1,quantity:1,allowance:0}]);
+};
+$('slider').oninput = e => show(e.target.valueAsNumber);
+$('which').onchange = e => select(Number(e.target.value),0);
+$('optimal').onclick = () => select(best.index,best.trim);
+$('original').onclick = () => show(0);
+$('prev').onclick = () => { page--; draw(); };
+$('next').onclick = () => { page++; draw(); };
+$('close').onclick = () => $('detail').close();
+$('print').onclick = () => window.print();
+$('download').onclick = () => {
+  const data = {units:'mm',order, originalSheets:baseline.sheets, proposedSheets:active.sheets,
+    widths:active.widths, sheets:Array.from({length:active.sheets},(_,i)=>positions(i))};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download = 'sheetshift-layout.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+// Discard pending reads when a user pastes data, picks a different file or reopens.
+let readVersion = 0;
+$('raw').oninput = () => { readVersion++; };
+$('import').onclick = () => {
+  readVersion++;
+  $('raw').value = sample;
+  $('file').value = $('csvError').textContent = '';
+  $('loader').showModal();
+};
+$('cancel').onclick = () => $('loader').close();
+$('file').onchange = async e => {
+  const version = ++readVersion;
+  const file = e.target.files[0];
+  if (!file) return;
+  $('raw').value = '';
+  $('csvError').textContent = '';
+  try {
+    if (file.size > 100000) throw Error('Choose a CSV under 100 KB.');
+    const content = await file.text();
+    if (version === readVersion) $('raw').value = content;
+  } catch (err) { if (version === readVersion) $('csvError').textContent = err.message; }
+};
+$('csvForm').onsubmit = e => {
+  e.preventDefault();
+  try {
+    const parts = readParts($('raw').value);
+    recommend({...sheet(),parts});
+    setParts(parts);
+    $('loader').close();
+  } catch (err) { $('csvError').textContent = err.message; }
+};
+loadDemo();
+</script>
+</html>
